@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>丘比工厂参观打卡</title>
+    <!-- 使用 Tailwind CSS 进行快速样式设计 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 丘比品牌色参考 (红色) */
+        .bg-kewpie-red { background-color: #e50012; }
+        .text-kewpie-red { color: #e50012; }
+        .border-kewpie-red { border-color: #e50012; }
+        
+        /* 柔和的奶油背景色 */
+        .bg-cream { background-color: #fffdf5; }
+
+        /* 点击时的按压效果 */
+        .btn-active:active { transform: scale(0.98); opacity: 0.9; }
+
+        /* 简单的 Toast 动画 */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 16px;
+            position: fixed;
+            z-index: 50;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body class="bg-cream min-h-screen flex flex-col items-center justify-center p-6 font-sans text-gray-800">
+
+    <!-- 主卡片容器 -->
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border-t-4 border-kewpie-red">
+        
+        <!-- 顶部装饰图/Icon -->
+        <div class="bg-red-50 p-10 flex justify-center items-center relative overflow-hidden">
+            <!-- 装饰圆环 -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-red-100 rounded-full opacity-50"></div>
+            <div class="absolute -bottom-10 -left-10 w-24 h-24 bg-red-100 rounded-full opacity-50"></div>
+
+            <div class="bg-white p-5 rounded-full shadow-md z-10">
+                <!-- SVG Icon: Location/Map Pin -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#e50012" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="p-8 text-center">
+            <h1 class="text-2xl font-bold mb-2 text-gray-900">丘比工厂参观打卡</h1>
+            <p class="text-gray-500 text-sm mb-6 leading-relaxed">
+                欢迎来到美味的丘比世界！<br>点击下方按钮，分享您的参观精彩瞬间。
+            </p>
+
+            <!-- 展示即将复制的 Tags -->
+            <div class="bg-orange-50 rounded-xl p-4 mb-8 border border-orange-100 relative group cursor-pointer" onclick="copyAction(false)">
+                <div class="text-xs text-orange-400 mb-1 uppercase tracking-wider font-semibold">本次活动话题</div>
+                <div id="tag-display" class="text-kewpie-red font-medium text-lg break-words select-all">
+                    <!-- JS将在这里填入内容 -->
+                </div>
+                <div class="absolute right-3 top-3 opacity-30 text-kewpie-red">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </div>
+            </div>
+
+            <!-- 主按钮 -->
+            <button onclick="handleMainAction()" class="btn-active w-full bg-kewpie-red text-white font-bold py-4 px-6 rounded-full shadow-lg shadow-red-200 flex items-center justify-center gap-2 text-lg">
+                <span>一键发布笔记</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </button>
+
+            <!-- 辅助链接 -->
+            <div class="mt-6 text-xs text-gray-400">
+                如果不跳转，请手动打开小红书粘贴
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部版权 -->
+    <div class="mt-8 text-gray-400 text-xs opacity-60">
+        KEWPIE FACTORY TOUR
+    </div>
+
+    <!-- 提示框 (Toast) -->
+    <div id="toast">话题已复制！正在跳转小红书...</div>
+
+    <script>
+        // ================= 配置区域 =================
+        // 预设 Tag 内容
+        const presetTags = "#广州丘比工厂参观 #亲子游 #研学";
+        // ===========================================
+
+        // 初始化页面显示
+        document.getElementById('tag-display').innerText = presetTags;
+
+        // 主逻辑函数
+        function handleMainAction() {
+            copyAction(true);
+        }
+
+        // 复制并跳转的核心逻辑
+        function copyAction(shouldRedirect) {
+            // 尝试使用现代 API 复制
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(presetTags)
+                    .then(() => {
+                        showToastAndRedirect(shouldRedirect);
+                    })
+                    .catch(err => {
+                        console.error('Async: Could not copy text: ', err);
+                        fallbackCopyTextToClipboard(presetTags, shouldRedirect);
+                    });
+            } else {
+                // 降级方案
+                fallbackCopyTextToClipboard(presetTags, shouldRedirect);
+            }
+        }
+
+        // 降级复制方案
+        function fallbackCopyTextToClipboard(text, shouldRedirect) {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                var successful = document.execCommand('copy');
+                if(successful) {
+                    showToastAndRedirect(shouldRedirect);
+                } else {
+                    alert('自动复制失败，请手动复制');
+                }
+            } catch (err) {
+                alert('您的浏览器不支持自动复制，请手动复制');
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        // 显示提示并在延迟后跳转
+        function showToastAndRedirect(shouldRedirect) {
+            const toast = document.getElementById("toast");
+            toast.className = "show";
+            
+            setTimeout(function(){ 
+                toast.className = toast.className.replace("show", ""); 
+            }, 3000);
+
+            if (shouldRedirect) {
+                setTimeout(function() {
+                    // 尝试唤起 App 首页
+                    window.location.href = "xhsdiscover://home";
+                }, 1200);
+            }
+        }
+    </script>
+</body>
+</html>
